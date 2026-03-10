@@ -108,17 +108,22 @@ def build_sequences(df: pd.DataFrame, seq_len: int):
     return X, y
 
 
-def build_edge_index(graph_path: Path, threshold: float = CORR_THRESHOLD) -> torch.Tensor:
+def build_graph_tensors(
+    graph_path: Path, threshold: float = CORR_THRESHOLD
+) -> tuple[torch.Tensor, torch.Tensor]:
     """
-    Load the NetworkX correlation graph and convert to a PyG edge_index tensor.
-    Only edges whose absolute weight >= threshold are kept.
-    Falls back to a fully-connected graph if no edges pass the threshold.
+    Load the NetworkX graph and return PyG-compatible edge tensors.
+
+    Returns
+    -------
+    edge_index : LongTensor  [2, E]
+    edge_attr  : FloatTensor [E, 3]  -- (price_corr, return_corr, vol_corr)
     """
     with graph_path.open("rb") as f:
         G = pickle.load(f)
 
     company_to_idx = {c: i for i, c in enumerate(COMPANIES)}
-    edges = []
+    edges, attrs = [], []
 
     for u, v, data in G.edges(data=True):
         u_idx = company_to_idx.get(u)
@@ -127,13 +132,25 @@ def build_edge_index(graph_path: Path, threshold: float = CORR_THRESHOLD) -> tor
             continue
         weight = abs(data.get("weight", 1.0))
         if weight >= threshold:
-            edges += [[u_idx, v_idx], [v_idx, u_idx]]  # undirected → both directions
+            attr = [
+                data.get("price_corr",  weight),
+                data.get("return_corr", 0.0),
+                data.get("vol_corr",    0.0),
+            ]
+            edges += [[u_idx, v_idx], [v_idx, u_idx]]
+            attrs  += [attr, attr]  # undirected -- same features both directions
 
     if not edges:
         # Fallback: fully connected graph
-        edges = [[i, j] for i in range(len(COMPANIES)) for j in range(len(COMPANIES)) if i != j]
+        for i in range(len(COMPANIES)):
+            for j in range(len(COMPANIES)):
+                if i != j:
+                    edges.append([i, j])
+                    attrs.append([1.0, 1.0, 1.0])
 
-    return torch.tensor(edges, dtype=torch.long).t().contiguous()  # [2, num_edges]
+    edge_index = torch.tensor(edges, dtype=torch.long).t().contiguous()  # [2, E]
+    edge_attr  = torch.tensor(attrs, dtype=torch.float32)                 # [E, 3]
+    return edge_index, edge_attr
 
 
 # ── Metric helpers ────────────────────────────────────────────────────────────
@@ -181,8 +198,10 @@ def train() -> None:
     )
 
     # ── 2. Build graph ────────────────────────────────────────────────────────
-    edge_index = build_edge_index(DATA_DIR / "stock_graph.gpickle").to(device)
-    print(f"Graph edges: {edge_index.shape[1]} (threshold={CORR_THRESHOLD})\n")
+    edge_index, edge_attr = build_graph_tensors(DATA_DIR / "stock_graph.gpickle")
+    edge_index = edge_index.to(device)
+    edge_attr  = edge_attr.to(device)
+    print(f"Graph edges: {edge_index.shape[1]} | edge features: {edge_attr.shape[1]} (threshold={CORR_THRESHOLD})\n")
 
     # ── 3. Model / optimiser / loss ───────────────────────────────────────────
     model = HybridModel(num_companies=len(COMPANIES)).to(device)
@@ -205,7 +224,7 @@ def train() -> None:
             y_batch = y_batch.to(device)   # [B, companies]
 
             optimizer.zero_grad()
-            predictions = model(X_batch, edge_index)   # [B, companies, 1]
+            predictions = model(X_batch, edge_index, edge_attr)   # [B, companies, 1]
             predictions = predictions.squeeze(-1)      # [B, companies]
             loss = criterion(predictions, y_batch)
             loss.backward()
@@ -224,7 +243,7 @@ def train() -> None:
     model.eval()
     X_val_t = torch.from_numpy(X_val).to(device)
     with torch.no_grad():
-        val_preds = model(X_val_t, edge_index).squeeze(-1).cpu().numpy()
+        val_preds = model(X_val_t, edge_index, edge_attr).squeeze(-1).cpu().numpy()
 
     mse = mean_squared_error(y_val.flatten(), val_preds.flatten())
     t_acc = trend_accuracy(y_val, val_preds)
@@ -249,7 +268,7 @@ def train() -> None:
     summary_df, results = evaluate_all(
         X_train, y_train,
         X_val,   y_val,
-        model, edge_index, device,
+        model, edge_index, edge_attr, device,
     )
     print_table(summary_df)
 

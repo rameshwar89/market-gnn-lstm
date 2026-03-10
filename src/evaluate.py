@@ -121,7 +121,7 @@ class _GNNOnlyPredictor(nn.Module):
         self.proj = nn.Linear(raw_feature_dim, 32)
         self.gnn = StockGNN()
 
-    def forward(self, x: torch.Tensor, edge_index: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, edge_index: torch.Tensor, edge_attr: torch.Tensor) -> torch.Tensor:
         B, C, S, F = x.shape
         # Mean-pool over sequence dimension → [B, C, F]
         pooled = x.mean(dim=2)
@@ -131,7 +131,7 @@ class _GNNOnlyPredictor(nn.Module):
 
         preds = []
         for i in range(B):
-            preds.append(self.gnn(node_feat[i], edge_index))   # [C, 1]
+            preds.append(self.gnn(node_feat[i], edge_index, edge_attr))   # [C, 1]
         return torch.stack(preds)                               # [B, C, 1]
 
 
@@ -144,6 +144,7 @@ def _train_baseline(
     X_train: torch.Tensor,
     y_train: torch.Tensor,
     edge_index: torch.Tensor,
+    edge_attr: torch.Tensor,
     mode: str,            # "lstm" | "gnn"
     epochs: int = 30,
     batch_size: int = 16,
@@ -152,7 +153,7 @@ def _train_baseline(
     Quick training loop for a baseline model.
 
     Uses a mini-batch DataLoader so large validation sets do not OOM.
-    `mode` selects whether `edge_index` is forwarded.
+    `mode` selects whether `edge_index` and `edge_attr` are forwarded.
     """
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
     criterion = nn.MSELoss()
@@ -167,9 +168,9 @@ def _train_baseline(
         for X_batch, y_batch in loader:
             optimizer.zero_grad()
             if mode == "lstm":
-                preds = model(X_batch).squeeze(-1)          # [B, C]
+                preds = model(X_batch).squeeze(-1)                        # [B, C]
             else:
-                preds = model(X_batch, edge_index).squeeze(-1)
+                preds = model(X_batch, edge_index, edge_attr).squeeze(-1) # [B, C]
             loss = criterion(preds, y_batch)
             loss.backward()
             optimizer.step()
@@ -186,6 +187,7 @@ def evaluate_all(
     y_val: np.ndarray,
     hybrid_model: nn.Module,
     edge_index: torch.Tensor,
+    edge_attr: torch.Tensor,
     device: torch.device,
     baseline_epochs: int = 30,
 ) -> tuple[pd.DataFrame, dict]:
@@ -223,7 +225,7 @@ def evaluate_all(
     hybrid_model.eval()
     with torch.no_grad():
         hybrid_preds = (
-            hybrid_model(X_val_t, edge_index).squeeze(-1).cpu().numpy()
+            hybrid_model(X_val_t, edge_index, edge_attr).squeeze(-1).cpu().numpy()
         )   # [N_val, C]
     results["LSTM + GNN"] = {
         "preds":     hybrid_preds,
@@ -233,10 +235,10 @@ def evaluate_all(
     }
 
     # ── 2. LSTM-only baseline ─────────────────────────────────────────────────
-    print("  Training LSTM-only baseline …", end=" ", flush=True)
+    print("  Training LSTM-only baseline ...", end=" ", flush=True)
     lstm_model = _LSTMOnlyPredictor(num_companies=num_companies).to(device)
     _train_baseline(
-        lstm_model, X_train_t, y_train_t, edge_index,
+        lstm_model, X_train_t, y_train_t, edge_index, edge_attr,
         mode="lstm", epochs=baseline_epochs,
     )
     lstm_model.eval()
@@ -251,15 +253,15 @@ def evaluate_all(
     print("done")
 
     # ── 3. GNN-only baseline ──────────────────────────────────────────────────
-    print("  Training GNN-only baseline  …", end=" ", flush=True)
+    print("  Training GNN-only baseline  ...", end=" ", flush=True)
     gnn_model = _GNNOnlyPredictor().to(device)
     _train_baseline(
-        gnn_model, X_train_t, y_train_t, edge_index,
+        gnn_model, X_train_t, y_train_t, edge_index, edge_attr,
         mode="gnn", epochs=baseline_epochs,
     )
     gnn_model.eval()
     with torch.no_grad():
-        gnn_preds = gnn_model(X_val_t, edge_index).squeeze(-1).cpu().numpy()
+        gnn_preds = gnn_model(X_val_t, edge_index, edge_attr).squeeze(-1).cpu().numpy()
     results["GNN"] = {
         "preds":     gnn_preds,
         "mse":       compute_mse(y_val, gnn_preds),

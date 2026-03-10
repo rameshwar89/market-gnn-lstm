@@ -1,36 +1,46 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torch_geometric.nn import GCNConv
+from torch_geometric.nn import GATConv
 
 
 class StockGNN(nn.Module):
     """
-    Graph Convolutional Network that aggregates LSTM embeddings across
-    companies using a stock-correlation graph.
+    Graph Attention Network conditioned on multi-attribute edge features.
+
+    GATConv with edge_dim=3 lets each node attend selectively to its
+    neighbours, weighted by [price_corr, return_corr, vol_corr]. This
+    replaces plain GCNConv's uniform averaging and avoids over-smoothing.
 
     Each node  = one company
-    Node feat  = 32-dim LSTM embedding (temporal behaviour)
-    Edge       = correlation between two companies (from stock_graph.gpickle)
+    Node feat  = 32-dim LSTM embedding
+    Edge feat  = [price_corr, return_corr, vol_corr]  (3-dim)
 
-    Input  : x [num_companies, 32], edge_index [2, num_edges]
-    Output : [num_companies, 1]  — one prediction per company
+    Input  : x [num_companies, 32], edge_index [2, E], edge_attr [E, 3]
+    Output : [num_companies, 1]  — correction term per company
     """
 
-    def __init__(self, input_dim: int = 32):
+    def __init__(self, input_dim: int = 32, edge_attr_dim: int = 3, heads: int = 4):
         super(StockGNN, self).__init__()
 
-        self.conv1 = GCNConv(input_dim, 64)   # 32 → 64
-        self.conv2 = GCNConv(64, 32)           # 64 → 32
+        # Multi-head attention: 32 → 16 per head, concat → 64
+        self.conv1 = GATConv(
+            input_dim, 16, heads=heads,
+            edge_dim=edge_attr_dim, concat=True, dropout=0.1,
+        )
+        # Single head to merge: 64 → 32
+        self.conv2 = GATConv(
+            16 * heads, 32, heads=1,
+            edge_dim=edge_attr_dim, concat=False, dropout=0.1,
+        )
+        self.fc = nn.Linear(32, 1)
 
-        self.fc = nn.Linear(32, 1)             # 32 → final scalar prediction
-
-    def forward(self, x: torch.Tensor, edge_index: torch.Tensor) -> torch.Tensor:
-        # Graph convolution layer 1 — gather neighbour info
-        x = F.relu(self.conv1(x, edge_index))  # [nodes, 64]
-
-        # Graph convolution layer 2 — refine
-        x = F.relu(self.conv2(x, edge_index))  # [nodes, 32]
-
-        out = self.fc(x)                        # [nodes, 1]
-        return out
+    def forward(
+        self,
+        x: torch.Tensor,
+        edge_index: torch.Tensor,
+        edge_attr: torch.Tensor,
+    ) -> torch.Tensor:
+        x = F.elu(self.conv1(x, edge_index, edge_attr))   # [nodes, 64]
+        x = F.elu(self.conv2(x, edge_index, edge_attr))   # [nodes, 32]
+        return self.fc(x)                                   # [nodes, 1]
