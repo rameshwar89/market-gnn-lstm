@@ -1,0 +1,52 @@
+Device: cuda
+
+Sequences built:  1478 samples | 5 companies | seq_len=30
+Train: 1182 samples   Val: 296 samples
+
+Graph edges: 30 (threshold=0.5)
+
+--------------------------------------------------
+ Epoch    Train Loss          LR
+--------------------------------------------------
+     1      0.003528    0.001000
+    10      0.001135    0.001000
+    20      0.000564    0.001000
+    30      0.000812    0.001000
+    40      0.000623    0.000500
+    50      0.000834    0.000250
+    60      0.000459    0.000125
+    70      0.000359    0.000125
+    80      0.000382    0.000125
+    90      0.000307    0.000063
+   100      0.000315    0.000063
+--------------------------------------------------
+
+Hybrid model ΓÇö Validation MSE            : 0.000347
+Hybrid model ΓÇö Trend Prediction Accuracy : 47.46%
+
+Model saved ΓåÆ C:\Users\rames\Desktop\Productivity\My_Projects\market-gnn-lstm\data\processed\hybrid_model.pt
+
+ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
+ Phase 4 ΓÇô Model Comparison & Visualisation
+ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
+
+Training baseline models for comparisonΓÇª
+  Training LSTM-only baseline ΓÇª done
+  Training GNN-only baseline  ΓÇª done
+
+ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
+  Phase 4 ΓÇö Model Evaluation Results
+ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
+  Model                  MSE      Trend Acc      Vol Error
+ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+  LSTM              0.000769          48.3%       0.004916
+  GNN               0.032368          51.5%       0.008903
+  LSTM + GNN        0.000347          47.5%       0.004203
+ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
+
+Generating visualisationsΓÇª
+  Graph saved ΓåÆ C:\Users\rames\Desktop\Productivity\My_Projects\market-gnn-lstm\data\processed\market_graph.png
+  Prediction plots saved ΓåÆ C:\Users\rames\Desktop\Productivity\My_Projects\market-gnn-lstm\data\processed\prediction_plots.png
+  Evaluation chart saved ΓåÆ C:\Users\rames\Desktop\Productivity\My_Projects\market-gnn-lstm\data\processed\evaluation_chart.png
+
+Phase 4 complete. Output figures saved to: C:\Users\rames\Desktop\Productivity\My_Projects\market-gnn-lstm\data\processed
