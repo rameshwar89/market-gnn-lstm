@@ -8,19 +8,20 @@ class StockGNN(nn.Module):
     """
     Graph Attention Network conditioned on multi-attribute edge features.
 
-    GATConv with edge_dim=3 lets each node attend selectively to its
-    neighbours, weighted by [price_corr, return_corr, vol_corr]. This
-    replaces plain GCNConv's uniform averaging and avoids over-smoothing.
+    GATConv with edge_dim=2 lets each node attend selectively to its
+    neighbours, weighted by [corr_30d, news_cooccurrence]. This keeps
+    price correlation as the dominant graph signal while news links remain
+    a weak auxiliary cue.
 
     Each node  = one company
     Node feat  = 32-dim LSTM embedding
-    Edge feat  = [price_corr, return_corr, vol_corr]  (3-dim)
+    Edge feat  = [corr_30d, news_cooccurrence]  (2-dim)
 
-    Input  : x [num_companies, 32], edge_index [2, E], edge_attr [E, 3]
+    Input  : x [num_companies, 32], edge_index [2, E], edge_attr [E, 2]
     Output : [num_companies, 1]  — correction term per company
     """
 
-    def __init__(self, input_dim: int = 32, edge_attr_dim: int = 3, heads: int = 4):
+    def __init__(self, input_dim: int = 32, edge_attr_dim: int = 2, heads: int = 4):
         super(StockGNN, self).__init__()
 
         # Multi-head attention: 32 → 16 per head, concat → 64

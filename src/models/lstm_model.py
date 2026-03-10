@@ -4,11 +4,11 @@ import torch.nn as nn
 
 class StockLSTM(nn.Module):
     """
-    LSTM encoder that reads a time series of OHLCV values for one company
+    LSTM encoder that reads a time series of per-company daily features
     and outputs a fixed-size embedding representing its temporal behaviour.
 
-    Input  shape : [batch, seq_len, input_size]   (input_size = 5 for OHLCV)
-    Output shape : [batch, 32]                     (compact temporal embedding)
+    Input  shape : [batch, seq_len, input_size]
+    Output shape : [batch, 32]  (compact temporal embedding)
     """
 
     def __init__(self, input_size: int = 5, hidden_size: int = 64, num_layers: int = 2):

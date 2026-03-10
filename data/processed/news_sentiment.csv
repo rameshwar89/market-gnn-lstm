@@ -1,17 +1,17 @@
-headline,sentiment
-News,neutral
-Life,neutral
-Entertainment,neutral
-Finance,neutral
-Sports,neutral
-New on Yahoo,neutral
-"S&P 500 Companies' Earnings Growth Accelerates as Reporting Cycle Ends, Oppenheimer Says",positive
-5 barriers women face to saving money and how to overcome them,neutral
-Factbox-Global drugmakers rush to boost US presence as tariff threat looms,positive
-Europe’s Bond Vigilantes Smell Oil Again,neutral
-Jim Cramer Calls Kinder Morgan a “Winner” But Adresses the “Parabolic Move”,neutral
-Weekly Stock List,neutral
-Agentic AI in European financial services: The pilots are preparing to take-off,neutral
-Jim Cramer on Duolingo: “I Have No Reason to Recommend It”,neutral
-Jim Cramer Recommends Quanta Services Over AECOM,neutral
-"Jim Cramer on Astera Labs: “This Is Such a Red-Hot Stock, It’s Incredible”",neutral
+Date,headline,sentiment,sentiment_score,companies
+2026-03-10,News,neutral,0.0,
+2026-03-10,Life,neutral,0.0,
+2026-03-10,Entertainment,neutral,0.0,
+2026-03-10,Finance,neutral,0.0,
+2026-03-10,Sports,neutral,0.0,
+2026-03-10,New on Yahoo,neutral,0.0,
+2026-03-10,"Stock market today: Dow, S&P 500, Nasdaq climb, oil slides as Wall Street weighs Iran war signals",neutral,0.0,
+2026-03-10,H.C. Wainwright does not see direct read from Roche miss to Olema’s OPERA-02,negative,-1.0,
+2026-03-10,Sony fighting $2.7 billion UK lawsuit over PlayStation Store prices,neutral,0.0,
+2026-03-10,Stock Market Today: Dow Turns Higher As Oil Prices Extend Slide Amid Ongoing U.S.-Iran Conflict (Live Coverage),neutral,0.0,
+2026-03-10,How To Take Advantage Of Micron Stock's Current Prosperity,neutral,0.0,
+2026-03-10,Daily – Vickers Top Insider Picks for 03/10/2026,neutral,0.0,
+2026-03-10,Oracle Earnings Due Today With AI Spending In Focus. Here's What To Watch.,neutral,0.0,
+2026-03-10,"Hyperliquid Jumps on Margin Upgrade, Oil Trading Frenzy",neutral,0.0,
+2026-03-10,"Rivian, NIO Leap Almost 10% On View They Can Shake Off EV Downturn",neutral,0.0,
+2026-03-10,"Home sales improved in February, but higher mortgage rates threaten that progress",neutral,0.0,

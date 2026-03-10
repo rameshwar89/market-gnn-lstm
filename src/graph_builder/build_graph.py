@@ -1,67 +1,113 @@
+from itertools import combinations
 from pathlib import Path
 import pickle
+import re
 
 import networkx as nx
 import pandas as pd
 
 COMPANIES = ["AAPL", "MSFT", "GOOGL", "AMZN", "TSLA"]
+COMPANY_KEYWORDS = {
+    "AAPL": {"aapl", "apple", "iphone", "ipad", "mac"},
+    "MSFT": {"msft", "microsoft", "azure", "xbox", "windows"},
+    "GOOGL": {"googl", "google", "alphabet", "youtube", "android"},
+    "AMZN": {"amzn", "amazon", "aws", "prime"},
+    "TSLA": {"tsla", "tesla", "elon musk", "cybertruck", "model 3", "model y"},
+}
+
+
+def _infer_companies(text: str) -> list[str]:
+    lowered = text.lower()
+    matches: list[str] = []
+    for company, keywords in COMPANY_KEYWORDS.items():
+        if any(re.search(rf"\b{re.escape(keyword)}\b", lowered) for keyword in keywords):
+            matches.append(company)
+    return matches
+
+
+def _latest_corr_30d(returns: pd.DataFrame, c1: str, c2: str, window: int = 30) -> float:
+    pair_corr = returns[c1].rolling(window=window, min_periods=10).corr(returns[c2]).dropna()
+    if pair_corr.empty:
+        return 0.0
+    return float(pair_corr.iloc[-1])
+
+
+def _build_news_cooccurrence(news_path: Path) -> dict[tuple[str, str], float]:
+    if not news_path.exists():
+        return {}
+
+    news_df = pd.read_csv(news_path)
+    if "headline" not in news_df.columns:
+        return {}
+
+    counts: dict[tuple[str, str], int] = {}
+    headlines = news_df["headline"].astype(str).str.strip()
+    for headline in headlines[headlines.ne("")]:
+        mentioned = sorted(set(_infer_companies(headline)))
+        for c1, c2 in combinations(mentioned, 2):
+            counts[(c1, c2)] = counts.get((c1, c2), 0) + 1
+
+    max_count = max(counts.values(), default=0)
+    if max_count == 0:
+        return {}
+    return {pair: count / max_count for pair, count in counts.items()}
 
 
 def build_correlation_graph() -> Path:
     """
-    Build a stock correlation graph with 3-dimensional edge features:
-      - price_corr   : Pearson correlation of Close prices
-      - return_corr  : Pearson correlation of daily % returns
-      - vol_corr     : Pearson correlation of trading Volume
+    Build a stock graph with two edge features:
+      - corr_30d          : latest 30-day rolling correlation of daily returns
+      - news_cooccurrence : normalized count of same-headline company mentions
 
-    These three signals let the GAT attend to different relationship types:
-    price co-movement, momentum co-movement, and liquidity co-movement.
+    `corr_30d` remains the dominant structural signal. News is retained as a
+    weak auxiliary edge feature only through co-mentions, not sentiment.
     """
     script_dir = Path(__file__).resolve().parent
-    input_path = (script_dir / "../../data/processed/stock_processed.csv").resolve()
+    stock_path = (script_dir / "../../data/raw/stock_prices.csv").resolve()
+    news_path = (script_dir / "../../data/raw/news_headlines.csv").resolve()
     output_path = (script_dir / "../../data/processed/stock_graph.gpickle").resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    df = pd.read_csv(input_path)
+    df = pd.read_csv(stock_path)
     if "Date" not in df.columns:
         raise ValueError("Input file must contain a 'Date' column")
-    df["Date"] = pd.to_datetime(df["Date"])
-    df = df.sort_values("Date")
+    df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
+    df["Close"] = pd.to_numeric(df["Close"], errors="coerce")
+    df = df.dropna(subset=["Date", "company", "Close"]).sort_values("Date")
 
-    def _pivot(col: str) -> pd.DataFrame:
-        return (
-            df.pivot_table(index="Date", columns="company", values=col)
-              .reindex(columns=COMPANIES)
-              .ffill()
-              .fillna(0)
-        )
-
-    close_pivot = _pivot("Close")
-    price_corr  = close_pivot.corr().fillna(0)
-    return_corr = close_pivot.pct_change().fillna(0).corr().fillna(0)
-    vol_corr    = _pivot("Volume").corr().fillna(0)
+    close_pivot = (
+        df.pivot_table(index="Date", columns="company", values="Close")
+        .reindex(columns=COMPANIES)
+        .ffill()
+        .bfill()
+    )
+    returns = close_pivot.pct_change().fillna(0.0)
+    news_cooccurrence = _build_news_cooccurrence(news_path)
 
     graph = nx.Graph()
     graph.add_nodes_from(COMPANIES)
 
-    for i, c1 in enumerate(COMPANIES):
-        for j, c2 in enumerate(COMPANIES):
-            if i >= j:
-                continue
-            graph.add_edge(
-                c1, c2,
-                price_corr=float(price_corr.loc[c1, c2]),
-                return_corr=float(return_corr.loc[c1, c2]),
-                vol_corr=float(vol_corr.loc[c1, c2]),
-                weight=float(price_corr.loc[c1, c2]),  # kept for threshold compat
-            )
+    corr_values: list[float] = []
+    cooccur_values: list[float] = []
+
+    for c1, c2 in combinations(COMPANIES, 2):
+        corr_30d = _latest_corr_30d(returns, c1, c2)
+        cooccur = float(news_cooccurrence.get((c1, c2), 0.0))
+        corr_values.append(corr_30d)
+        cooccur_values.append(cooccur)
+        graph.add_edge(
+            c1,
+            c2,
+            corr_30d=corr_30d,
+            news_cooccurrence=cooccur,
+            weight=abs(corr_30d),
+        )
 
     with output_path.open("wb") as f:
         pickle.dump(graph, f)
 
-    print(f"  price_corr  range: [{price_corr.values.min():.3f}, {price_corr.values.max():.3f}]")
-    print(f"  return_corr range: [{return_corr.values.min():.3f}, {return_corr.values.max():.3f}]")
-    print(f"  vol_corr    range: [{vol_corr.values.min():.3f}, {vol_corr.values.max():.3f}]")
+    print(f"  corr_30d          range: [{min(corr_values):.3f}, {max(corr_values):.3f}]")
+    print(f"  news_cooccurrence range: [{min(cooccur_values):.3f}, {max(cooccur_values):.3f}]")
     return output_path
 
 

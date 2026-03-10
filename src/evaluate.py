@@ -90,10 +90,10 @@ class _LSTMOnlyPredictor(nn.Module):
     Output : [batch, num_companies, 1]
     """
 
-    def __init__(self, num_companies: int = 5):
+    def __init__(self, num_companies: int = 5, input_size: int = 8):
         super().__init__()
         from src.models.lstm_model import StockLSTM   # avoid circular at module level
-        self.lstm = StockLSTM()                        # outputs [B*C, 32]
+        self.lstm = StockLSTM(input_size=input_size)  # outputs [B*C, 32]
         self.head = nn.Linear(32, 1)
         self.num_companies = num_companies
 
@@ -107,19 +107,19 @@ class _LSTMOnlyPredictor(nn.Module):
 
 class _GNNOnlyPredictor(nn.Module):
     """
-    GNN applied directly on mean-pooled OHLCV features.
+    GNN applied directly on mean-pooled enriched features.
     No LSTM — pure graph-based spatial modelling.
 
     Input  : [batch, num_companies, seq_len, input_features], edge_index
     Output : [batch, num_companies, 1]
     """
 
-    def __init__(self, raw_feature_dim: int = 5):
+    def __init__(self, raw_feature_dim: int = 8, edge_attr_dim: int = 2):
         super().__init__()
         from src.models.gnn_model import StockGNN
-        # Project raw 5-dim OHLCV mean-pool to the 32-dim space StockGNN expects
+        # Project enriched mean-pooled features to the 32-dim space StockGNN expects
         self.proj = nn.Linear(raw_feature_dim, 32)
-        self.gnn = StockGNN()
+        self.gnn = StockGNN(edge_attr_dim=edge_attr_dim)
 
     def forward(self, x: torch.Tensor, edge_index: torch.Tensor, edge_attr: torch.Tensor) -> torch.Tensor:
         B, C, S, F = x.shape
@@ -214,6 +214,7 @@ def evaluate_all(
                                  {"preds": np.ndarray [N, C], "mse": float, …}
     """
     num_companies = X_train.shape[1]
+    input_size = X_train.shape[-1]
 
     X_train_t = torch.from_numpy(X_train).to(device)
     y_train_t = torch.from_numpy(y_train).to(device)
@@ -236,7 +237,10 @@ def evaluate_all(
 
     # ── 2. LSTM-only baseline ─────────────────────────────────────────────────
     print("  Training LSTM-only baseline ...", end=" ", flush=True)
-    lstm_model = _LSTMOnlyPredictor(num_companies=num_companies).to(device)
+    lstm_model = _LSTMOnlyPredictor(
+        num_companies=num_companies,
+        input_size=input_size,
+    ).to(device)
     _train_baseline(
         lstm_model, X_train_t, y_train_t, edge_index, edge_attr,
         mode="lstm", epochs=baseline_epochs,
@@ -254,7 +258,10 @@ def evaluate_all(
 
     # ── 3. GNN-only baseline ──────────────────────────────────────────────────
     print("  Training GNN-only baseline  ...", end=" ", flush=True)
-    gnn_model = _GNNOnlyPredictor().to(device)
+    gnn_model = _GNNOnlyPredictor(
+        raw_feature_dim=input_size,
+        edge_attr_dim=edge_attr.shape[1],
+    ).to(device)
     _train_baseline(
         gnn_model, X_train_t, y_train_t, edge_index, edge_attr,
         mode="gnn", epochs=baseline_epochs,

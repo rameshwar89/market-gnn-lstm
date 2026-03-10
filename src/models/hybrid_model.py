@@ -11,10 +11,10 @@ class HybridModel(nn.Module):
 
     Architecture
     ────────────
-    1. LSTM reads each company's OHLCV time-series → 32-dim embedding.
+    1. LSTM reads each company's enriched time-series → 32-dim embedding.
     2. Direct linear head produces an LSTM baseline prediction (skip connection).
-    3. GAT-GNN takes LSTM embeddings + 3-attribute edge features
-       [price_corr, return_corr, vol_corr] and outputs a neighbourhood
+    3. GAT-GNN takes LSTM embeddings + 2-attribute edge features
+       [corr_30d, news_cooccurrence] and outputs a neighbourhood
        correction term per company.
     4. Learnable gate (conditioned on LSTM embedding) controls how much
        GNN correction to apply per company. Bias initialised to -2 so
@@ -28,25 +28,25 @@ class HybridModel(nn.Module):
 
     Input
     ─────
-    time_series_data : Tensor [batch, num_companies, seq_len, 5]
+    time_series_data : Tensor [batch, num_companies, seq_len, input_size]
     edge_index       : Tensor [2, num_edges]
-    edge_attr        : Tensor [num_edges, 3]  — (price_corr, return_corr, vol_corr)
+    edge_attr        : Tensor [num_edges, 2]  — (corr_30d, news_cooccurrence)
 
     Output
     ──────
     Tensor [batch, num_companies, 1]
     """
 
-    def __init__(self, num_companies: int = 5):
+    def __init__(self, num_companies: int = 5, input_size: int = 8, edge_attr_dim: int = 2):
         super(HybridModel, self).__init__()
         self.num_companies = num_companies
-        self.lstm = StockLSTM()                # temporal encoder → 32-dim
+        self.lstm = StockLSTM(input_size=input_size)  # temporal encoder → 32-dim
 
         # Direct LSTM bypass head (skip connection)
         self.lstm_head = nn.Linear(32, 1)
 
         # GAT-GNN: computes neighbourhood correction using edge features
-        self.gnn = StockGNN()
+        self.gnn = StockGNN(edge_attr_dim=edge_attr_dim)
 
         # Learnable gate: per-company scalar ∈ (0,1) from LSTM embedding.
         # sigmoid(-2) ≈ 0.12 — starts suppressed, opens as GNN proves useful.

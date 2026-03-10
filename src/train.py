@@ -52,11 +52,20 @@ from src.visualize import (  # noqa: E402
 # ── Hyper-parameters ────────────────────────────────────────────────────────
 SEQ_LEN = 30          # days of history fed to the LSTM
 BATCH_SIZE = 16
-EPOCHS = 100
+EPOCHS = 30
 LR = 0.001
-CORR_THRESHOLD = 0.5  # minimum correlation to draw an edge
+CORR_THRESHOLD = 0.3  # minimum correlation to draw an edge
 COMPANIES = ["AAPL", "MSFT", "GOOGL", "AMZN", "TSLA"]
-FEATURES = ["Open", "High", "Low", "Close", "Volume"]
+FEATURES = [
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "Volume",
+    "avg_sentiment",
+    "news_count",
+    "positive_ratio",
+]
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "processed"
 
@@ -68,14 +77,18 @@ def build_sequences(df: pd.DataFrame, seq_len: int):
     Create sliding-window input/target pairs aligned across all companies.
 
     For each time step t (starting at seq_len):
-      X[t] = OHLCV values for all companies over the window [t-seq_len, t)
+      X[t] = enriched daily features for all companies over the window [t-seq_len, t)
       y[t] = next-day Close price for every company  (t+1)
 
     Returns
     ───────
-    X : ndarray  [N, num_companies, seq_len, 5]
+    X : ndarray  [N, num_companies, seq_len, num_features]
     y : ndarray  [N, num_companies]
     """
+    missing = [feature for feature in FEATURES if feature not in df.columns]
+    if missing:
+        raise ValueError(f"Missing feature columns in processed stock data: {missing}")
+
     # One pivot table per feature → easy column alignment per company
     pivots = {
         feat: df.pivot_table(index="Date", columns="company", values=feat)
@@ -89,7 +102,7 @@ def build_sequences(df: pd.DataFrame, seq_len: int):
 
     X_list, y_list = [], []
     for t in range(seq_len, n_dates - 1):
-        # Stack features for each company → [num_companies, seq_len, 5]
+        # Stack features for each company → [num_companies, seq_len, num_features]
         sample = np.stack(
             [
                 np.stack(
@@ -98,12 +111,12 @@ def build_sequences(df: pd.DataFrame, seq_len: int):
                 )
                 for comp in COMPANIES
             ]
-        )  # [companies, seq_len, 5]
+        )  # [companies, seq_len, num_features]
 
         X_list.append(sample)
         y_list.append(close_pivot.iloc[t + 1].values)  # [companies]
 
-    X = np.array(X_list, dtype=np.float32)  # [N, companies, seq_len, 5]
+    X = np.array(X_list, dtype=np.float32)  # [N, companies, seq_len, num_features]
     y = np.array(y_list, dtype=np.float32)  # [N, companies]
     return X, y
 
@@ -117,7 +130,7 @@ def build_graph_tensors(
     Returns
     -------
     edge_index : LongTensor  [2, E]
-    edge_attr  : FloatTensor [E, 3]  -- (price_corr, return_corr, vol_corr)
+    edge_attr  : FloatTensor [E, 2]  -- (corr_30d, news_cooccurrence)
     """
     with graph_path.open("rb") as f:
         G = pickle.load(f)
@@ -133,9 +146,8 @@ def build_graph_tensors(
         weight = abs(data.get("weight", 1.0))
         if weight >= threshold:
             attr = [
-                data.get("price_corr",  weight),
-                data.get("return_corr", 0.0),
-                data.get("vol_corr",    0.0),
+                data.get("corr_30d", weight),
+                data.get("news_cooccurrence", 0.0),
             ]
             edges += [[u_idx, v_idx], [v_idx, u_idx]]
             attrs  += [attr, attr]  # undirected -- same features both directions
@@ -146,10 +158,10 @@ def build_graph_tensors(
             for j in range(len(COMPANIES)):
                 if i != j:
                     edges.append([i, j])
-                    attrs.append([1.0, 1.0, 1.0])
+                    attrs.append([1.0, 0.0])
 
     edge_index = torch.tensor(edges, dtype=torch.long).t().contiguous()  # [2, E]
-    edge_attr  = torch.tensor(attrs, dtype=torch.float32)                 # [E, 3]
+    edge_attr  = torch.tensor(attrs, dtype=torch.float32)                 # [E, 2]
     return edge_index, edge_attr
 
 
@@ -204,7 +216,11 @@ def train() -> None:
     print(f"Graph edges: {edge_index.shape[1]} | edge features: {edge_attr.shape[1]} (threshold={CORR_THRESHOLD})\n")
 
     # ── 3. Model / optimiser / loss ───────────────────────────────────────────
-    model = HybridModel(num_companies=len(COMPANIES)).to(device)
+    model = HybridModel(
+        num_companies=len(COMPANIES),
+        input_size=len(FEATURES),
+        edge_attr_dim=edge_attr.shape[1],
+    ).to(device)
     optimizer = optim.Adam(model.parameters(), lr=LR)
     scheduler = optim.lr_scheduler.ReduceLROnPlateau(
         optimizer, mode="min", factor=0.5, patience=10
@@ -220,7 +236,7 @@ def train() -> None:
     for epoch in range(1, EPOCHS + 1):
         epoch_loss = 0.0
         for X_batch, y_batch in train_loader:
-            X_batch = X_batch.to(device)   # [B, companies, seq_len, 5]
+            X_batch = X_batch.to(device)   # [B, companies, seq_len, num_features]
             y_batch = y_batch.to(device)   # [B, companies]
 
             optimizer.zero_grad()
