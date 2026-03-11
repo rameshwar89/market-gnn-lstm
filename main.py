@@ -26,7 +26,7 @@ Run from the project root:
 """
 
 from src.data_collection.get_stock_data import download_stock_data
-from src.data_collection.news_scraper import scrape_headlines
+from src.data_collection.news_scraper import fetch_news
 from src.preprocessing.process_stock_data import process_stock_data
 from src.preprocessing.sentiment_analysis import run_sentiment_analysis
 from src.graph_builder.build_graph import build_correlation_graph
@@ -37,7 +37,7 @@ if __name__ == "__main__":
     # ── Phase 1: Data collection ──────────────────────────────────────────────
     print("\n─── Phase 1: Data Collection ───────────────────────────────")
     print(download_stock_data())
-    print(scrape_headlines())
+    print(fetch_news())
 
     # ── Phase 2: Pre-processing ───────────────────────────────────────────────
     print("\n─── Phase 2: Pre-processing ─────────────────────────────────")

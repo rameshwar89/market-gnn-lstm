@@ -33,6 +33,13 @@ def _latest_corr_30d(returns: pd.DataFrame, c1: str, c2: str, window: int = 30) 
 
 
 def _build_news_cooccurrence(news_path: Path) -> dict[tuple[str, str], float]:
+    """Count how often two companies appear in news on the same date.
+
+    Co-occurrence is measured two ways and the maximum is taken:
+    1. Both company names appear in the same headline (direct co-mention).
+    2. Two companies each have at least one article on the same calendar date
+       (proximity signal — same news cycle even if in separate articles).
+    """
     if not news_path.exists():
         return {}
 
@@ -41,11 +48,35 @@ def _build_news_cooccurrence(news_path: Path) -> dict[tuple[str, str], float]:
         return {}
 
     counts: dict[tuple[str, str], int] = {}
+
+    # Signal 1: direct co-mention in the same headline
     headlines = news_df["headline"].astype(str).str.strip()
     for headline in headlines[headlines.ne("")]:
         mentioned = sorted(set(_infer_companies(headline)))
         for c1, c2 in combinations(mentioned, 2):
             counts[(c1, c2)] = counts.get((c1, c2), 0) + 1
+
+    # Signal 2: same-date co-occurrence across articles
+    # Uses the 'company' column written by fetch_news plus keyword inference
+    # so we capture both the fetched ticker and any other mentioned companies.
+    if "Date" in news_df.columns:
+        news_df["_mentioned"] = news_df["headline"].astype(str).apply(_infer_companies)
+        # Also include the source ticker (fetched-under company)
+        if "company" in news_df.columns:
+            news_df["_mentioned"] = news_df.apply(
+                lambda r: sorted(set(r["_mentioned"] + (
+                    [r["company"]] if isinstance(r["company"], str) and r["company"] in COMPANIES else []
+                ))),
+                axis=1,
+            )
+        date_companies: dict[str, set[str]] = {}
+        for _, row in news_df.iterrows():
+            date = str(row["Date"])[:10]
+            for c in row["_mentioned"]:
+                date_companies.setdefault(date, set()).add(c)
+        for companies_on_day in date_companies.values():
+            for c1, c2 in combinations(sorted(companies_on_day), 2):
+                counts[(c1, c2)] = counts.get((c1, c2), 0) + 1
 
     max_count = max(counts.values(), default=0)
     if max_count == 0:

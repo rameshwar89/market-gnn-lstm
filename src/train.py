@@ -23,7 +23,7 @@ Phase 4 – Evaluation & Visualisation
   7. Prints a formatted comparison table to stdout
   8. Saves four figures to data/processed/:
        • market_graph.png      – company correlation graph
-       • prediction_plots.png  – actual vs predicted price per company
+       • prediction_plots.png  – actual victed price per company
        • evaluation_chart.png  – bar-chart comparison of all metrics
 """
 
@@ -52,7 +52,7 @@ from src.visualize import (  # noqa: E402
 # ── Hyper-parameters ────────────────────────────────────────────────────────
 SEQ_LEN = 30          # days of history fed to the LSTM
 BATCH_SIZE = 16
-EPOCHS = 30
+EPOCHS = 50
 LR = 0.001
 CORR_THRESHOLD = 0.3  # minimum correlation to draw an edge
 COMPANIES = ["AAPL", "MSFT", "GOOGL", "AMZN", "TSLA"]
@@ -65,7 +65,13 @@ FEATURES = [
     "avg_sentiment",
     "news_count",
     "positive_ratio",
+    "sentiment_momentum",  # short-term vs medium-term sentiment divergence
+    "news_spike",          # rolling z-score of news volume (event signal)
 ]
+# Number of pure price/volume features that appear first in FEATURES.
+# Everything from this index onward is a news-derived feature and will be
+# zeroed out in the no-news ablation study.
+N_PRICE_FEATURES = 5  # Open, High, Low, Close, Volume
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "processed"
 
@@ -279,12 +285,13 @@ def train() -> None:
     print(" Phase 4 – Model Comparison & Visualisation")
     print("═" * 55)
 
-    # 7. Compare LSTM / GNN / LSTM+GNN on the same validation split
+    # 7. Compare LSTM / GNN / LSTM+GNN (no news) / LSTM+GNN on the same validation split
     print("\nTraining baseline models for comparison…")
     summary_df, results = evaluate_all(
         X_train, y_train,
         X_val,   y_val,
         model, edge_index, edge_attr, device,
+        num_price_features=N_PRICE_FEATURES,
     )
     print_table(summary_df)
 

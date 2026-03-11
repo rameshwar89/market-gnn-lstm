@@ -1,17 +1,39 @@
 Date,headline,sentiment,sentiment_score,companies
-2026-03-10,News,neutral,0.0,
-2026-03-10,Life,neutral,0.0,
-2026-03-10,Entertainment,neutral,0.0,
-2026-03-10,Finance,neutral,0.0,
-2026-03-10,Sports,neutral,0.0,
-2026-03-10,New on Yahoo,neutral,0.0,
-2026-03-10,"Stock market today: Dow, S&P 500, Nasdaq climb, oil slides as Wall Street weighs Iran war signals",neutral,0.0,
-2026-03-10,H.C. Wainwright does not see direct read from Roche miss to Olema’s OPERA-02,negative,-1.0,
-2026-03-10,Sony fighting $2.7 billion UK lawsuit over PlayStation Store prices,neutral,0.0,
-2026-03-10,Stock Market Today: Dow Turns Higher As Oil Prices Extend Slide Amid Ongoing U.S.-Iran Conflict (Live Coverage),neutral,0.0,
-2026-03-10,How To Take Advantage Of Micron Stock's Current Prosperity,neutral,0.0,
-2026-03-10,Daily – Vickers Top Insider Picks for 03/10/2026,neutral,0.0,
-2026-03-10,Oracle Earnings Due Today With AI Spending In Focus. Here's What To Watch.,neutral,0.0,
-2026-03-10,"Hyperliquid Jumps on Margin Upgrade, Oil Trading Frenzy",neutral,0.0,
-2026-03-10,"Rivian, NIO Leap Almost 10% On View They Can Shake Off EV Downturn",neutral,0.0,
-2026-03-10,"Home sales improved in February, but higher mortgage rates threaten that progress",neutral,0.0,
+2026-03-10,German Publishers Urge Antitrust Action Against Apple,negative,-1.0,AAPL
+2026-03-10,US Stocks Erase Gains as Confusion Over Oil Tanker Takes Hold,negative,-1.0,
+2026-03-10,Chip Foundry TSMC Says Its Sales Rose 22% In February,positive,1.0,
+2026-03-10,Qualcomm Stock Tumbles -- BofA Warns on Apple Exit and Weak Growth,negative,-1.0,AAPL
+2026-03-10,"Qualcomm faces loss of Apple business, competitive pressures, says Bank of America",negative,-1.0,AAPL
+2026-03-10,Qualcomm Stock Drops After Downgrade. Why This Analyst Says Sell.,negative,-1.0,
+2026-03-10,"Apple’s Budget MacBook Is a Hit. What It Means For the Stock, and What’s Next.",neutral,0.0,AAPL
+2026-03-10,Could Buying the Roundhill Magnificent Seven ETF Today Set You Up for Life?,neutral,0.0,
+2026-03-10,FDRR Is Up 23% but Retirees Probably Don’t Know What They’re Actually Buying,positive,1.0,
+2026-03-10,Forget Cap-Weighted Indexes: Why This Equal Weight Large-Cap ETF Belongs in Every Retirement Portfolio Instead,neutral,0.0,
+2026-03-10,Former energy secretary Rick Perry says AI revolution hinges on 2 limitations,neutral,0.0,
+2026-03-10,Oracle Stock Jumps on Earnings Beat,positive,1.0,
+2026-03-10,Here Are My Top 3 Bargains in the Stock Market,neutral,0.0,
+2026-03-10,Stocks Are Rising. Wall Street Is Piling Back Into Risk.,positive,1.0,
+2026-03-10,The ESG US Equity ETF That’s Proving Responsible Investing Doesn’t Mean Lower Returns,neutral,0.0,
+2026-03-10,Will Microsoft Stock Climb as Azure AI Services Gain Traction?,positive,1.0,MSFT
+2026-03-10,The Surprising Vanguard ETF That Is Soaring Past Tech Funds This Year,positive,1.0,
+2026-03-10,Asset Manager Exits Shares of Hims & Hers Health,negative,-1.0,
+2026-03-10,Amazon Targets $42 Billion Bond Sale,neutral,0.0,AMZN
+2026-03-10,Meta to charge advertisers a fee to offset Europe's digital taxes,neutral,0.0,
+2026-03-10,"YouTube's $62B Revenue Tops Disney, Signaling Tech's Media Power Shift",positive,1.0,GOOGL
+2026-03-10,Ross Gerber Says 'Buy My Tokens' As Michael Saylor Hints Strategy Will Accumulate More Bitcoin,positive,1.0,
+2026-03-10,Anthropic Says U.S. Blacklist Could Cut 2026 Revenue by Multiple Billions,negative,-1.0,
+2026-03-10,Dollar General poised to win budget sector after these key moves,positive,1.0,
+2026-03-10,Amazon Looks to Borrow Almost $50 Billion Through Bond Sales,neutral,0.0,AMZN
+2026-03-10,Marvell Technology Shares Jump on Strong AI Growth. Is It Too Late to Buy the Stock?,neutral,0.0,
+2026-03-10,Amazon Prepares Massive Bond Sale For AI,neutral,0.0,AMZN
+2026-03-10,Sam Altman Thanks Jensen Huang As Nvidia Ramps AI Capacity 'Like Mad' For OpenAI On Amazon Web Services: 'Very Grateful',positive,1.0,AMZN
+2026-03-10,Amazon bond sale reportedly draws $126B in investor demand,positive,1.0,AMZN
+2026-03-10,Why Tesla Stock Got a Boost From a Battery Supplier’s Earnings,positive,1.0,TSLA
+2026-03-10,Here Are the World’s Richest People in 2026,neutral,0.0,
+2026-03-10,"Musk, already world's richest person, eyes $1 trillion fortune",neutral,0.0,
+2026-03-10,"William Shatner Has More 'Elon Dollars' Courtesy of Musk — But Makes It Clear X Money Is Fiat, Not Crypto",neutral,0.0,
+2026-03-10,"Rhoda AI raises $450 million at $1.7 billion valuation, unveils robot intelligence platform",positive,1.0,
+2026-03-10,Rivian’s Future Rides on April’s R2 Launch,neutral,0.0,
+2026-03-10,BLBD or TSLA: Which Is the Better Value Stock Right Now?,neutral,0.0,TSLA
+2026-03-10,"Elon Musk Fires Back At AOC After 'Billionaire Conman' Remark, Jokes He's A 'Trillionaire'",negative,-1.0,TSLA
+2026-03-10,This Billionaire Tesla Bull Just Backed Up the Truck on Nvidia Stock,neutral,0.0,TSLA

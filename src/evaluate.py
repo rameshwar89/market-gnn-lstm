@@ -190,22 +190,26 @@ def evaluate_all(
     edge_attr: torch.Tensor,
     device: torch.device,
     baseline_epochs: int = 30,
+    num_price_features: int = 5,
 ) -> tuple[pd.DataFrame, dict]:
     """
-    Train and evaluate three model variants using the same data splits.
+    Train and evaluate four model variants using the same data splits.
 
-    Baselines (LSTM-only, GNN-only) are trained from scratch on the training
-    split so the comparison is fair.  The hybrid model is assumed to be already
-    trained.
+    Baselines (LSTM-only, GNN-only, LSTM+GNN no-news) are trained from scratch
+    on the training split so the comparison is fair.  The hybrid model is
+    assumed to be already trained.
 
     Parameters
     ──────────
-    X_train, y_train : training data  (numpy arrays)
-    X_val,   y_val   : validation data (numpy arrays)
-    hybrid_model     : already-trained HybridModel instance
-    edge_index       : graph connectivity tensor on `device`
-    device           : torch device
-    baseline_epochs  : epochs used for the quick-train of baseline models
+    X_train, y_train    : training data  (numpy arrays)
+    X_val,   y_val      : validation data (numpy arrays)
+    hybrid_model        : already-trained HybridModel instance
+    edge_index          : graph connectivity tensor on `device`
+    device              : torch device
+    baseline_epochs     : epochs used for the quick-train of baseline models
+    num_price_features  : number of leading OHLCV columns in the feature axis.
+                          Everything beyond this index is treated as a news
+                          feature and zeroed for the no-news ablation.
 
     Returns
     ───────
@@ -277,17 +281,57 @@ def evaluate_all(
     }
     print("done")
 
+    # ── 4. Ablation: LSTM+GNN with news features zeroed out ───────────────────
+    # Trains the same hybrid architecture from scratch but with every feature
+    # column beyond `num_price_features` set to zero.  The MSE/trend-accuracy
+    # gap vs the full model shows the news features' direct contribution.
+    print("  Training no-news ablation   ...", end=" ", flush=True)
+    X_train_no_news = X_train.copy()
+    X_train_no_news[..., num_price_features:] = 0.0
+    X_val_no_news = X_val.copy()
+    X_val_no_news[..., num_price_features:] = 0.0
+    X_train_no_news_t = torch.from_numpy(X_train_no_news).to(device)
+    X_val_no_news_t   = torch.from_numpy(X_val_no_news).to(device)
+
+    from src.models.hybrid_model import HybridModel  # local import to avoid circular
+    no_news_model = HybridModel(
+        num_companies=num_companies,
+        input_size=input_size,
+        edge_attr_dim=edge_attr.shape[1],
+    ).to(device)
+    _train_baseline(
+        no_news_model, X_train_no_news_t, y_train_t, edge_index, edge_attr,
+        mode="gnn", epochs=baseline_epochs,
+    )
+    no_news_model.eval()
+    with torch.no_grad():
+        no_news_preds = no_news_model(X_val_no_news_t, edge_index, edge_attr).squeeze(-1).cpu().numpy()
+    results["LSTM+GNN (no news)"] = {
+        "preds":     no_news_preds,
+        "mse":       compute_mse(y_val, no_news_preds),
+        "trend_acc": compute_trend_accuracy(y_val, no_news_preds),
+        "vol_err":   compute_volatility_error(y_val, no_news_preds),
+    }
+    print("done")
+
     # ── Build summary DataFrame ───────────────────────────────────────────────
-    ORDER = ["LSTM", "GNN", "LSTM + GNN"]
-    rows = [
-        {
+    ORDER = ["LSTM", "GNN", "LSTM+GNN (no news)", "LSTM + GNN"]
+    rows = []
+    for label in ORDER:
+        r = results[label]
+        news_delta = ""
+        if label == "LSTM + GNN":
+            # Show improvement over the no-news ablation
+            delta_mse = results["LSTM+GNN (no news)"]["mse"] - r["mse"]
+            delta_acc = r["trend_acc"] - results["LSTM+GNN (no news)"]["trend_acc"]
+            news_delta = f"MSE Δ {delta_mse:+.6f}  Acc Δ {delta_acc:+.1%}"
+        rows.append({
             "Model":            label,
-            "MSE":              round(results[label]["mse"], 6),
-            "Trend Accuracy":   f"{results[label]['trend_acc']:.1%}",
-            "Volatility Error": round(results[label]["vol_err"], 6),
-        }
-        for label in ORDER
-    ]
+            "MSE":              round(r["mse"], 6),
+            "Trend Accuracy":   f"{r['trend_acc']:.1%}",
+            "Volatility Error": round(r["vol_err"], 6),
+            "News Contribution": news_delta,
+        })
     summary_df = pd.DataFrame(rows).set_index("Model")
 
     return summary_df, results
@@ -299,17 +343,19 @@ def evaluate_all(
 
 def print_table(df: pd.DataFrame) -> None:
     """Pretty-print the evaluation comparison table to stdout."""
-    line = "═" * 64
+    line = "═" * 80
     print(f"\n{line}")
     print("  Phase 4 — Model Evaluation Results")
     print(line)
-    print(f"  {'Model':<15} {'MSE':>10} {'Trend Acc':>14} {'Vol Error':>14}")
-    print("─" * 64)
+    print(f"  {'Model':<22} {'MSE':>10} {'Trend Acc':>12} {'Vol Error':>12}  News Contribution")
+    print("─" * 80)
     for model_name, row in df.iterrows():
+        news = row.get("News Contribution", "")
         print(
-            f"  {model_name:<15} "
+            f"  {model_name:<22} "
             f"{row['MSE']:>10} "
-            f"{row['Trend Accuracy']:>14} "
-            f"{row['Volatility Error']:>14}"
+            f"{row['Trend Accuracy']:>12} "
+            f"{row['Volatility Error']:>12}"
+            + (f"  ← {news}" if news else "")
         )
     print(f"{line}\n")
