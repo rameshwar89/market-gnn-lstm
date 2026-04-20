@@ -1,12 +1,37 @@
-pandas
-numpy
-yfinance
-scikit-learn
-matplotlib
-networkx
-torch
-torch-geometric
-transformers
-beautifulsoup4
-requests
-nltk
+# market-gnn-lstm dependencies
+# Tested on conda env: aiml_cuda
+# Python 3.11 | CUDA 12.4 | RTX 2050
+
+# ── Core data ────────────────────────────────────────────────
+pandas>=2.0
+numpy>=1.26
+
+# ── Finance data ──────────────────────────────────────────────
+yfinance>=0.2.40
+
+# ── ML / deep learning ───────────────────────────────────────
+torch>=2.4.1             # install via pytorch.org with CUDA wheels
+torch-geometric>=2.7     # install via: pip install torch-geometric
+scikit-learn>=1.5
+scipy>=1.13
+
+# ── NLP / sentiment ──────────────────────────────────────────
+transformers>=4.40
+huggingface_hub>=0.23
+safetensors>=0.4
+# FinBERT model (ProsusAI/finbert) must be pre-downloaded:
+#   python -c "from transformers import AutoTokenizer, AutoModelForSequenceClassification;
+#              AutoTokenizer.from_pretrained('ProsusAI/finbert');
+#              AutoModelForSequenceClassification.from_pretrained('ProsusAI/finbert', use_safetensors=True)"
+
+# ── Graph ────────────────────────────────────────────────────
+networkx>=3.2
+
+# ── Visualisation / dashboard ────────────────────────────────
+matplotlib>=3.8
+streamlit>=1.35
+plotly>=5.20
+
+# ── Networking / scraping ────────────────────────────────────
+requests>=2.31
+beautifulsoup4>=4.12

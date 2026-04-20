@@ -26,32 +26,33 @@ Usage (called from src/train.py after evaluation)
 from __future__ import annotations
 
 import pickle
+import sys
 from pathlib import Path
 
 import matplotlib
-matplotlib.use("Agg")  # non-interactive backend — avoids blocking plt.show()
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import networkx as nx
 import numpy as np
 import pandas as pd
 
-# Default paths (can be overridden by callers)
-_DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "processed"
-_COMPANIES = ["AAPL", "MSFT", "GOOGL", "AMZN", "TSLA"]
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-# Consistent colour palette for the three models
+from src.config import COMPANIES
+
+_DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "processed"
+_COMPANIES = COMPANIES
+
 _MODEL_COLORS = {
-    "Actual":     "#4472C4",   # blue
-    "LSTM":       "#ED7D31",   # orange
-    "GNN":        "#70AD47",   # green
-    "LSTM + GNN": "#FF0000",   # red  (primary model — stands out)
+    "Actual":              "#4472C4",
+    "LSTM":                "#ED7D31",
+    "GNN":                 "#70AD47",
+    "LSTM+GNN (no news)":  "#FFC000",
+    "LSTM + GNN":          "#FF0000",
 }
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  1. Market graph visualization
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def visualize_market_graph(
     graph_path: Path = _DATA_DIR / "stock_graph.gpickle",
@@ -72,7 +73,6 @@ def visualize_market_graph(
 
     fig, ax = plt.subplots(figsize=(9, 7))
 
-    # Nodes
     nx.draw_networkx_nodes(
         G, pos,
         node_color="#2E75B6",
@@ -81,7 +81,6 @@ def visualize_market_graph(
     )
     nx.draw_networkx_labels(G, pos, font_color="white", font_size=11, ax=ax)
 
-    # Edges — width and alpha scale with correlation strength
     nx.draw_networkx_edges(
         G, pos,
         width=weights * 5,
@@ -90,7 +89,6 @@ def visualize_market_graph(
         ax=ax,
     )
 
-    # Edge weight labels
     edge_labels = {
         (u, v): f"{G[u][v].get('weight', 0):.2f}"
         for u, v in G.edges()
@@ -103,7 +101,6 @@ def visualize_market_graph(
     )
     ax.axis("off")
 
-    # Legend
     legend_elements = [
         mpatches.Patch(color="#2E75B6", label="Company (node)"),
         plt.Line2D([0], [0], color="gray", linewidth=2, label="Correlation (edge)"),
@@ -114,12 +111,9 @@ def visualize_market_graph(
     out_path = out_dir / "market_graph.png"
     plt.savefig(out_path, dpi=150)
     plt.close()
-    print(f"  Graph saved → {out_path}")
+    print(f"  Graph saved -> {out_path}")
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  2. Actual vs predicted price plots
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def plot_predictions(
     y_val: np.ndarray,
@@ -146,7 +140,6 @@ def plot_predictions(
     time_steps = np.arange(y_val.shape[0])
 
     for i, (company, ax) in enumerate(zip(companies, axes)):
-        # Actual prices
         ax.plot(
             time_steps, y_val[:, i],
             label="Actual",
@@ -154,7 +147,6 @@ def plot_predictions(
             linewidth=2.0,
             zorder=3,
         )
-        # Each model's predictions
         for model_name, res in results.items():
             ax.plot(
                 time_steps, res["preds"][:, i],
@@ -166,7 +158,7 @@ def plot_predictions(
             )
 
         ax.set_title(f"{company} – Actual vs Predicted", fontsize=11, fontweight="bold")
-        ax.set_ylabel("Close Price ($)")
+        ax.set_ylabel("Close Price (INR)")
         ax.legend(loc="upper left", fontsize=8, framealpha=0.7)
         ax.grid(True, alpha=0.25)
 
@@ -180,12 +172,9 @@ def plot_predictions(
     out_path = out_dir / "prediction_plots.png"
     plt.savefig(out_path, dpi=150, bbox_inches="tight")
     plt.close()
-    print(f"  Prediction plots saved → {out_path}")
+    print(f"  Prediction plots saved -> {out_path}")
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-#  3. Evaluation metrics bar charts
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def plot_evaluation_table(
     summary_df: pd.DataFrame,
@@ -200,9 +189,8 @@ def plot_evaluation_table(
     summary_df : DataFrame returned by evaluate_all()  (indexed by model name)
     out_dir    : directory to save the figure
     """
-    models = summary_df.index.tolist()   # ["LSTM", "GNN", "LSTM + GNN"]
+    models = summary_df.index.tolist()
 
-    # Parse values from the DataFrame
     mse_vals = summary_df["MSE"].astype(float).values
     trend_vals = np.array([
         float(v.strip("%")) / 100.0
@@ -210,11 +198,7 @@ def plot_evaluation_table(
     ])
     vol_vals = summary_df["Volatility Error"].astype(float).values
 
-    bar_colors = [
-        _MODEL_COLORS.get("LSTM", "#ED7D31"),
-        _MODEL_COLORS.get("GNN",  "#70AD47"),
-        _MODEL_COLORS.get("LSTM + GNN", "#FF0000"),
-    ]
+    bar_colors = [_MODEL_COLORS.get(m, "#888888") for m in models]
 
     x = np.arange(len(models))
     fig, axes = plt.subplots(1, 3, figsize=(15, 5))
@@ -236,14 +220,12 @@ def plot_evaluation_table(
                 ha="center", va="bottom", fontsize=9, fontweight="bold",
             )
 
-    # Panel 1 – MSE (lower is better)
     _bar(
         axes[0], mse_vals,
         "Mean Squared Error\n(↓ lower is better)",
         "MSE", "{:.5f}",
     )
 
-    # Panel 2 – Trend Accuracy (higher is better)
     _bar(
         axes[1], trend_vals * 100,
         "Trend Prediction Accuracy\n(↑ higher is better)",
@@ -251,7 +233,6 @@ def plot_evaluation_table(
     )
     axes[1].set_ylim(0, min(trend_vals.max() * 130, 100))
 
-    # Panel 3 – Volatility Error (lower is better)
     _bar(
         axes[2], vol_vals,
         "Volatility Error\n(↓ lower is better)",
@@ -267,4 +248,4 @@ def plot_evaluation_table(
     out_path = out_dir / "evaluation_chart.png"
     plt.savefig(out_path, dpi=150)
     plt.close()
-    print(f"  Evaluation chart saved → {out_path}")
+    print(f"  Evaluation chart saved -> {out_path}")

@@ -1,5 +1,21 @@
 {
     "python.defaultInterpreterPath": "C:\\Users\\rames\\anaconda3\\envs\\aiml_cuda\\python.exe",
+    "python.pythonPath": "C:\\Users\\rames\\anaconda3\\envs\\aiml_cuda\\python.exe",
+    "python.condaPath": "C:\\Users\\rames\\anaconda3\\condabin\\conda.bat",
+    "python.terminal.activateEnvironment": true,
     "python-envs.defaultEnvManager": "ms-python.python:conda",
-    "python-envs.defaultPackageManager": "ms-python.python:conda"
+    "python-envs.defaultPackageManager": "ms-python.python:conda",
+    "terminal.integrated.defaultProfile.windows": "PowerShell (aiml_cuda)",
+    "terminal.integrated.profiles.windows": {
+        "PowerShell (aiml_cuda)": {
+            "source": "PowerShell",
+            "args": [
+                "-NoExit",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                "& 'C:\\Users\\rames\\anaconda3\\shell\\condabin\\conda-hook.ps1'; conda activate aiml_cuda"
+            ]
+        }
+    }
 }

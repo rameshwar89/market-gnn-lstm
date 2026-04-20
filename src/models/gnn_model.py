@@ -8,33 +8,38 @@ class StockGNN(nn.Module):
     """
     Graph Attention Network conditioned on multi-attribute edge features.
 
-    GATConv with edge_dim=2 lets each node attend selectively to its
-    neighbours, weighted by [corr_30d, news_cooccurrence]. This keeps
-    price correlation as the dominant graph signal while news links remain
-    a weak auxiliary cue.
+    Architecture upgrade (v2)
+    ─────────────────────────
+    • Accepts 64-dim node embeddings from the upgraded LSTM (was 32).
+    • Wider intermediate channels: conv1 outputs 32×4 heads = 128-dim (was 16×4=64).
+    • conv2 compresses back to 64-dim with a single head.
+    • Skip / residual connection: projects input directly to 64-dim and adds it
+      to the GNN output, stabilising gradients in early training.
 
     Each node  = one company
-    Node feat  = 32-dim LSTM embedding
-    Edge feat  = [corr_30d, news_cooccurrence]  (2-dim)
+    Node feat  = 64-dim LSTM embedding
+    Edge feat  = [corr_30d, news_cooccurrence, volume_correlation]  (3-dim)
 
-    Input  : x [num_companies, 32], edge_index [2, E], edge_attr [E, 2]
+    Input  : x [num_companies, 64], edge_index [2, E], edge_attr [E, 3]
     Output : [num_companies, 1]  — correction term per company
     """
 
-    def __init__(self, input_dim: int = 32, edge_attr_dim: int = 2, heads: int = 4):
+    def __init__(self, input_dim: int = 64, edge_attr_dim: int = 3, heads: int = 4):
         super(StockGNN, self).__init__()
 
-        # Multi-head attention: 32 → 16 per head, concat → 64
         self.conv1 = GATConv(
-            input_dim, 16, heads=heads,
+            input_dim, 32, heads=heads,
             edge_dim=edge_attr_dim, concat=True, dropout=0.1,
         )
-        # Single head to merge: 64 → 32
         self.conv2 = GATConv(
-            16 * heads, 32, heads=1,
+            32 * heads, 64, heads=1,
             edge_dim=edge_attr_dim, concat=False, dropout=0.1,
         )
-        self.fc = nn.Linear(32, 1)
+
+        # Residual skip: map input directly to output dimension
+        self.skip = nn.Linear(input_dim, 64, bias=False)
+
+        self.fc = nn.Linear(64, 1)
 
     def forward(
         self,
@@ -42,6 +47,8 @@ class StockGNN(nn.Module):
         edge_index: torch.Tensor,
         edge_attr: torch.Tensor,
     ) -> torch.Tensor:
-        x = F.elu(self.conv1(x, edge_index, edge_attr))   # [nodes, 64]
-        x = F.elu(self.conv2(x, edge_index, edge_attr))   # [nodes, 32]
-        return self.fc(x)                                   # [nodes, 1]
+        residual = self.skip(x)                            # [N, 64]
+        x = F.elu(self.conv1(x, edge_index, edge_attr))   # [N, 128]
+        x = F.elu(self.conv2(x, edge_index, edge_attr))   # [N, 64]
+        x = x + residual                                   # residual connection
+        return self.fc(x)                                  # [N, 1]

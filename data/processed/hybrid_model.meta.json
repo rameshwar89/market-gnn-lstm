@@ -1,0 +1,60 @@
+{
+  "signature": {
+    "companies": [
+      "RELIANCE.NS",
+      "TCS.NS",
+      "HDFCBANK.NS",
+      "INFY.NS",
+      "ICICIBANK.NS",
+      "SBIN.NS",
+      "BHARTIARTL.NS",
+      "ITC.NS",
+      "LT.NS",
+      "HINDUNILVR.NS",
+      "KOTAKBANK.NS",
+      "AXISBANK.NS",
+      "BAJFINANCE.NS",
+      "MARUTI.NS",
+      "WIPRO.NS"
+    ],
+    "features": [
+      "Open",
+      "High",
+      "Low",
+      "Close",
+      "Volume",
+      "return_1d",
+      "volatility_7d",
+      "moving_avg_7d",
+      "market_return",
+      "rsi_14",
+      "macd",
+      "volume_change_1d",
+      "avg_sentiment",
+      "news_count",
+      "news_weight",
+      "direct_news_count",
+      "sector_news_count",
+      "macro_news_count",
+      "has_news",
+      "positive_ratio",
+      "sentiment_momentum",
+      "news_spike"
+    ],
+    "seq_len": 30,
+    "batch_size": 16,
+    "epochs": 90,
+    "learning_rate": 0.001,
+    "corr_threshold": 0.15,
+    "price_feature_count": 12,
+    "files": {
+      "data\\processed\\stock_processed.csv": "b7f17b7a0203aa447dbf09c9021ecfff7ac6390cef3dbcdcd62ac2e19be0eedc",
+      "data\\processed\\stock_graph.gpickle": "cddde7e213de211265fa9231ef98b31a75b138279ca0c203e8442c3d849577b8",
+      "src\\models\\hybrid_model.py": "059e312437168640739e49801d537c4beb8f6fcda99610396bfcbf4fb3b79cda",
+      "src\\models\\lstm_model.py": "d306ec724f434b61246126b2b5aab1a2bd4bdb866c564d0d6e050f17e47f62a3",
+      "src\\models\\gnn_model.py": "3c610b093854f701d0dd3efd7f9878764c33dec09f5060d914c455fbfbf7232a"
+    }
+  },
+  "validation_mse": 0.006934436038136482,
+  "trend_accuracy": 0.4940019665683382
+}

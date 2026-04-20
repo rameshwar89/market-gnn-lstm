@@ -1,0 +1,102 @@
+======================================================================
+ STAGE 1: Raw Stock Data (from Yahoo Finance)
+======================================================================
+Shape: (4015, 7)
+Columns: ['Date', 'Open', 'High', 'Low', 'Close', 'Volume', 'company']
+Companies: ['AAPL', 'AMZN', 'GOOGL', 'MSFT', 'TSLA']
+Date range: 2023-01-03 to 2026-03-17
+
+Sample (AAPL last 3 trading days):
+      Date       Open       High        Low      Close   Volume
+2026-03-13 255.479996 256.329987 249.520004 250.119995 36930000
+2026-03-16 252.110001 253.889999 249.880005 252.820007 32060100
+2026-03-17 253.078506 255.129898 252.179993 254.130096 13190223
+
+======================================================================
+ STAGE 2: Raw News Headlines (from GDELT)
+======================================================================
+Shape: (13013, 6)
+Columns: ['headline', 'Date', 'company', 'provider', 'source', 'url']
+Sources: {'gdelt_bulk': np.int64(11041), 'gdelt': np.int64(1934)}
+Per-company counts: {'GOOGL': np.int64(6207), 'AAPL': np.int64(3062), 'MSFT': np.int64(2991), 'AMZN': np.int64(486), 'TSLA': np.int64(267)}
+
+Sample headlines:
+  [2023-01-03] AAPL: 15 Most Influential Companies to Invest In
+  [2023-01-03] AAPL: 25 Biggest Nordic Companies - Insider Monkey
+  [2023-01-03] AAPL: Ken Fisher's Top 15 Growth Stock Picks - Insider Monkey
+  [2023-01-03] AAPL: Today in High Prairie: January 3, 2023 -
+  [2023-01-03] AAPL: Wetherspoons to sell pints for less than &#xA3;1 tomorrow - full list of drinks
+
+======================================================================
+ STAGE 3: Processed Stock Data (+ technical indicators + sentiment)
+======================================================================
+Shape: (3755, 19)
+Columns: ['Date', 'Open', 'High', 'Low', 'Close', 'Volume', 'company', 'return_1d', 'volatility_7d', 'moving_avg_7d', 'market_return', 'avg_sentiment', 'sentiment_std', 'news_count', 'positive_ratio', 'sentiment_3d', 'sentiment_7d', 'sentiment_momentum', 'news_spike']
+
+Sample (AAPL last 3 rows ù all features):
+      Date    Close  return_1d  volatility_7d  moving_avg_7d  avg_sentiment  news_count  positive_ratio  sentiment_momentum  news_spike
+2026-03-13 0.726218   0.286493       0.138356       0.815517            0.0           0             0.0           -0.014286   -0.182574
+2026-03-16 0.746865   0.420156       0.158235       0.807045            0.0           0             0.0           -0.014286   -0.182574
+2026-03-17 0.757648   0.398923       0.158838       0.803382            0.0           0             0.0           -0.014286   -0.182574
+
+======================================================================
+ STAGE 4: News Daily Features (aggregated sentiment per company/day)
+======================================================================
+Shape: (3755, 10)
+Columns: ['Date', 'company', 'avg_sentiment', 'sentiment_std', 'news_count', 'positive_ratio', 'sentiment_3d', 'sentiment_7d', 'sentiment_momentum', 'news_spike']
+Days with news: 5 out of 3755 company-day rows
+
+Sample (days with actual news):
+      Date company  avg_sentiment  sentiment_std  news_count  positive_ratio  sentiment_3d  sentiment_7d  sentiment_momentum  news_spike
+2026-03-10    AAPL       0.100000       0.538516          10        0.200000      0.033333      0.014286            0.019048    5.294651
+2026-03-10    AMZN       0.142857       0.349927           7        0.142857      0.047619      0.020408            0.027211    5.294651
+2026-03-10   GOOGL       0.000000       0.000000           6        0.000000      0.000000      0.000000            0.000000    5.294651
+2026-03-10    MSFT       0.285714       0.451754           7        0.285714      0.095238      0.040816            0.054422    5.294651
+2026-03-10    TSLA       0.111111       0.314270           9        0.111111      0.037037      0.015873            0.021164    5.294651
+
+======================================================================
+ STAGE 5: Stock Correlation Graph (edges = company relationships)
+======================================================================
+Nodes: ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'TSLA']
+Edges: 10
+
+Edge details (what the GNN sees):
+  AAPL <-> MSFT: corr_30d=0.158, news_cooccurrence=1.000, weight=0.158
+  AAPL <-> GOOGL: corr_30d=0.049, news_cooccurrence=1.000, weight=0.049
+  AAPL <-> AMZN: corr_30d=0.169, news_cooccurrence=1.000, weight=0.169
+  AAPL <-> TSLA: corr_30d=0.219, news_cooccurrence=1.000, weight=0.219
+  MSFT <-> GOOGL: corr_30d=0.080, news_cooccurrence=0.000, weight=0.080
+  MSFT <-> AMZN: corr_30d=0.303, news_cooccurrence=0.000, weight=0.303
+  MSFT <-> TSLA: corr_30d=0.440, news_cooccurrence=1.000, weight=0.440
+  GOOGL <-> AMZN: corr_30d=0.581, news_cooccurrence=0.000, weight=0.581
+  GOOGL <-> TSLA: corr_30d=0.195, news_cooccurrence=1.000, weight=0.195
+  AMZN <-> TSLA: corr_30d=0.314, news_cooccurrence=1.000, weight=0.314
+
+======================================================================
+ STAGE 6: What the Model Actually Sees (input -> output)
+======================================================================
+
+Input shape:  [batch, 5 companies, 30 days, 13 features]
+              Each sample = 30-day window of enriched daily data for ALL 5 stocks
+
+Output shape: [batch, 5 companies, 1]
+              = predicted next-day Close price for each company
+
+The 13 features per company per day:
+  Price:     Open, High, Low, Close, Volume
+  Technical: return_1d, volatility_7d, moving_avg_7d
+  Sentiment: avg_sentiment, news_count, positive_ratio, sentiment_momentum, news_spike
+
+The 2 graph edge features (between each company pair):
+  corr_30d          = how correlated their stock returns are
+  news_cooccurrence = how often they appear in the same news
+
+======================================================================
+ STAGE 7: Trained Model Performance
+======================================================================
+Validation MSE:      0.000745
+Trend Accuracy:      51.53%
+Training epochs:     100
+Sequence length:     30 days
+Batch size:          16
+Corr threshold:      0.3
