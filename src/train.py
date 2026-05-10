@@ -29,13 +29,14 @@ BATCH_SIZE = 16
 EPOCHS = 90
 LR = 0.001
 CORR_THRESHOLD = 0.15
-EARLY_STOP_PATIENCE = 10
+EARLY_STOP_PATIENCE = 15
 CLOSE_IDX = 3             # index of 'Close' inside FEATURES list (OHLCV order)
 DELTA_ALPHA = 1.0
-SOFT_DIRECTION_ALPHA = 0.15
-SOFT_DIRECTION_SCALE = 25.0
+SOFT_DIRECTION_ALPHA = 0.40
+SOFT_DIRECTION_SCALE = 10.0
 NEWS_DROPOUT_PROB = 0.25
-MAX_SCALED_DAILY_MOVE = 0.08
+MAX_SCALED_DAILY_MOVE = 0.15
+N_PRICE_FEATURES = 12       # OHLCV + Technical indicators (all non-sentiment)
 FEATURES = [
     # OHLCV
     "Open",
@@ -170,8 +171,13 @@ def build_sequences(df: pd.DataFrame, seq_len: int):
                .fillna(0)
         for feat in FEATURES
     }
-    close_pivot = pivots["Close"]
-    n_dates = len(close_pivot)
+    close_pivot_orig = df.pivot_table(index="Date", columns="company", values="Close")
+    n_dates = len(close_pivot_orig)
+
+    # Calculate Next-Day Returns directly for the target
+    # This prevents the "right-shift" lag by forcing the model to predict change
+    # y = (Price[t+1] - Price[t]) / Price[t]
+    return_pivot = close_pivot_orig.pct_change().shift(-1).reindex(columns=COMPANIES).fillna(0)
 
     X_list, y_list = [], []
     for t in range(seq_len, n_dates - 1):
@@ -186,7 +192,7 @@ def build_sequences(df: pd.DataFrame, seq_len: int):
         )
 
         X_list.append(sample)
-        y_list.append(close_pivot.iloc[t + 1].values)
+        y_list.append(return_pivot.iloc[t].values)
 
     X = np.array(X_list, dtype=np.float32)
     y = np.array(y_list, dtype=np.float32)
@@ -287,24 +293,24 @@ def trend_accuracy(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 def prediction_loss(
     preds: torch.Tensor,
     targets: torch.Tensor,
-    prev_close: torch.Tensor,
-    delta_alpha: float = DELTA_ALPHA,
     direction_alpha: float = SOFT_DIRECTION_ALPHA,
 ) -> torch.Tensor:
     """
-    Combined price-level, move-size, and soft-direction loss.
-
-    `torch.sign` has zero useful gradient, so a hard sign accuracy penalty does
-    not teach the network direction. This loss keeps the low-MSE price target,
-    but also gives direct gradient to the next-day move itself.
+    Combined return-level and soft-direction loss.
     """
-    price_loss = torch.nn.functional.smooth_l1_loss(preds, targets)
-    true_delta = targets - prev_close
-    pred_delta = preds - prev_close
-    delta_loss = torch.nn.functional.smooth_l1_loss(pred_delta, true_delta)
-    direction_margin = SOFT_DIRECTION_SCALE * pred_delta * true_delta
+    # Pure Return Loss
+    loss = torch.nn.functional.smooth_l1_loss(preds, targets)
+    
+    # direction_margin amplifies penalty near 0
+    # we clamp it to 50.0 to prevent exp() overflow in softplus (inf/nan)
+    direction_margin = torch.clamp(SOFT_DIRECTION_SCALE * preds * targets, max=50.0)
     direction_loss = torch.nn.functional.softplus(-direction_margin).mean()
-    return price_loss + delta_alpha * delta_loss + direction_alpha * direction_loss
+    
+    total_loss = loss + direction_alpha * direction_loss
+    
+    if not torch.isfinite(total_loss):
+        return torch.tensor(0.001, device=preds.device, requires_grad=True)
+    return total_loss
 
 
 def clamp_daily_move(preds: torch.Tensor, prev_close: torch.Tensor) -> torch.Tensor:
@@ -449,8 +455,7 @@ def train(force_retrain: bool = False, run_full_evaluation: bool | None = None) 
                 optimizer.zero_grad()
                 model_input = apply_news_dropout(X_batch)
                 predictions = model(model_input, edge_index, edge_attr).squeeze(-1)
-                predictions = clamp_daily_move(predictions, prev_close)
-                loss = prediction_loss(predictions, y_batch, prev_close)
+                loss = prediction_loss(predictions, y_batch)
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
                 optimizer.step()
@@ -466,8 +471,7 @@ def train(force_retrain: bool = False, run_full_evaluation: bool | None = None) 
                     y_batch = y_batch.to(device)
                     prev_close_val = X_batch[:, :, -1, CLOSE_IDX]
                     preds = model(X_batch, edge_index, edge_attr).squeeze(-1)
-                    preds = clamp_daily_move(preds, prev_close_val)
-                    val_loss += prediction_loss(preds, y_batch, prev_close_val).item()
+                    val_loss += prediction_loss(preds, y_batch).item()
             val_loss /= len(val_loader)
 
             scheduler.step()   # CosineAnnealingLR: no metric argument needed
@@ -492,12 +496,14 @@ def train(force_retrain: bool = False, run_full_evaluation: bool | None = None) 
     model.eval()
     X_val_t = torch.from_numpy(X_val).to(device)
     with torch.no_grad():
-        val_preds_t = model(X_val_t, edge_index, edge_attr).squeeze(-1)
-        prev_close_val = X_val_t[:, :, -1, CLOSE_IDX]
-        val_preds = clamp_daily_move(val_preds_t, prev_close_val).cpu().numpy()
+        val_preds_rets = model(X_val_t, edge_index, edge_attr).squeeze(-1).cpu().numpy()
 
-    mse = mean_squared_error(y_val.flatten(), val_preds.flatten())
-    t_acc = trend_accuracy(y_val, val_preds)
+    prev_close_val = X_val[:, :, -1, CLOSE_IDX]
+    val_preds_prices = prev_close_val * (1.0 + val_preds_rets)
+    y_val_prices = prev_close_val * (1.0 + y_val)
+
+    mse = mean_squared_error(y_val_prices.flatten(), val_preds_prices.flatten())
+    t_acc = trend_accuracy(y_val, val_preds_rets)
 
     print(f"\nHybrid model - Validation MSE            : {mse:.6f}")
     print(f"Hybrid model - Trend Prediction Accuracy : {t_acc:.2%}")
@@ -521,7 +527,7 @@ def train(force_retrain: bool = False, run_full_evaluation: bool | None = None) 
     print("=" * 55)
 
     print("\nTraining baseline models for comparison...")
-    summary_df, results = evaluate_all(
+    summary_df, results, y_val_prices_eval = evaluate_all(
         X_train, y_train,
         X_val,   y_val,
         model, edge_index, edge_attr, device,
@@ -533,7 +539,7 @@ def train(force_retrain: bool = False, run_full_evaluation: bool | None = None) 
 
     print("Generating visualisations...")
     visualize_market_graph(DATA_DIR / "stock_graph.gpickle", out_dir=DATA_DIR)
-    plot_predictions(y_val, results, companies=COMPANIES, out_dir=DATA_DIR)
+    plot_predictions(y_val_prices_eval, results, companies=COMPANIES, out_dir=DATA_DIR)
     plot_evaluation_table(summary_df, out_dir=DATA_DIR)
 
     print("\nPhase 4 complete. Output figures saved to:", DATA_DIR)

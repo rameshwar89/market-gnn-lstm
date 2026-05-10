@@ -1,0 +1,12 @@
+﻿Shape 72 [Text 73]:
+  Para 0: 'KEY EQUATIONS / PSEUDOCODE'
+Shape 73 [Shape 74]:
+  Para 0: ''
+Shape 74 [Shape 76]:
+  Para 0: ''
+Shape 75 [Shape 77]:
+  Para 0: ''
+Shape 76 [Text 78]:
+  Para 0: 'RESULTS & ANALYSIS'
+Shape 77 [Shape 79]:
+  Para 0: ''

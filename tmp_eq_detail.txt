@@ -1,0 +1,13 @@
+﻿Shape 72 [Text 73] type=AUTO_SHAPE (1)
+  pos=(10149840,28209240) size=(8503920,594360)
+  Para 0: 'KEY EQUATIONS / PSEUDOCODE'
+    Run 0: 'KEY EQUATIONS / PSEUDOCODE' font_size=228600 bold=True
+Shape 73 [Shape 74] type=AUTO_SHAPE (1)
+  pos=(10195560,28986480) size=(8412480,12079224)
+  Para 0: ''
+Shape 74 [Shape 76] type=AUTO_SHAPE (1)
+  pos=(19385280,5486400) size=(8961120,7772400)
+  Para 0: ''
+Shape 75 [Shape 77] type=AUTO_SHAPE (1)
+  pos=(19385280,5486400) size=(8961120,594360)
+  Para 0: ''

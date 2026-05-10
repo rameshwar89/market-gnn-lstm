@@ -1,0 +1,400 @@
+--- Slide 1 ---
+Shape 0 (Shape 0):
+
+
+Shape 1 (Shape 1):
+
+
+Shape 2 (Shape 2):
+
+
+Shape 3 (Text 3):
+MNIT
+LOGO
+
+Shape 4 (Text 4):
+Malaviya National Institute of Technology Jaipur
+
+Shape 5 (Text 5):
+Department of Artificial Intelligence & Data Engineering
+
+Shape 6 (Text 6):
+[Your Project Title Goes Here]
+
+Shape 7 (Text 8):
+DEPT
+LOGO
+
+Shape 8 (Shape 9):
+
+
+Shape 9 (Text 10):
+Authors: Student Name 1 (Roll No.)   |   Student Name 2 (Roll No.)   |   Student Name 3 (Roll No.)          Mentor: Prof. / Dr. [Faculty Name]          B.Tech II Year  |  Academic Year 2024-25
+
+Shape 10 (Shape 11):
+
+
+Shape 11 (Shape 12):
+
+
+Shape 12 (Text 13):
+ABSTRACT
+
+Shape 13 (Text 14):
+Provide a concise 150–200 word summary of your project. State the problem you are solving, the approach taken, the key results obtained, and the significance of your findings. This paragraph should stand alone and give a reader an immediate understanding of your work without needing to read the full poster.
+
+Shape 14 (Shape 15):
+
+
+Shape 15 (Shape 16):
+
+
+Shape 16 (Text 17):
+PROBLEM STATEMENT
+
+Shape 17 (Text 18):
+Describe the real-world challenge this project addresses:
+
+Shape 18 (Text 19):
+▸  What specific problem or gap exists in current solutions?
+
+▸  Who is affected, and at what scale?
+
+▸  Why is an AI / Data-driven approach required?
+
+▸  What are the current limitations you aim to overcome?
+
+Shape 19 (Shape 20):
+
+
+Shape 20 (Shape 21):
+
+
+Shape 21 (Text 22):
+RELATED WORK
+
+Shape 22 (Shape 23):
+
+
+Shape 23 (Shape 24):
+
+
+Shape 24 (Text 25):
+[1] Author et al., Year
+
+Shape 25 (Text 26):
+Method: Describe method/algorithm used.
+
+Result: Accuracy / metric achieved.
+
+Gap: Limitation of this approach.
+
+Shape 26 (Shape 27):
+
+
+Shape 27 (Shape 28):
+
+
+Shape 28 (Text 29):
+[2] Author et al., Year
+
+Shape 29 (Text 30):
+Method: Describe method/algorithm used.
+
+Result: Accuracy / metric achieved.
+
+Gap: Limitation of this approach.
+
+Shape 30 (Shape 31):
+
+
+Shape 31 (Text 32):
+Research Gap: Summarize the unexplored angle your project addresses.
+
+Shape 32 (Shape 33):
+
+
+Shape 33 (Shape 34):
+
+
+Shape 34 (Text 35):
+OBJECTIVES
+
+Shape 35 (Text 36):
+▸  Objective 1: State specific, measurable goal
+
+▸  Objective 2: State specific, measurable goal
+
+▸  Objective 3: State specific, measurable goal
+
+▸  Objective 4: State specific, measurable goal
+
+Shape 36 (Shape 37):
+
+
+Shape 37 (Shape 38):
+
+
+Shape 38 (Text 39):
+METHODOLOGY
+
+Shape 39 (Shape 40):
+
+
+Shape 40 (Text 41):
+01   Data Collection
+
+Shape 41 (Shape 42):
+
+
+Shape 42 (Shape 43):
+
+
+Shape 43 (Text 44):
+02   Pre-processing
+
+Shape 44 (Shape 45):
+
+
+Shape 45 (Shape 46):
+
+
+Shape 46 (Text 47):
+03   Model / Algorithm
+
+Shape 47 (Shape 48):
+
+
+Shape 48 (Shape 49):
+
+
+Shape 49 (Text 50):
+04   Training & Validation
+
+Shape 50 (Shape 51):
+
+
+Shape 51 (Shape 52):
+
+
+Shape 52 (Text 53):
+05   Evaluation
+
+Shape 53 (Shape 54):
+
+
+Shape 54 (Shape 55):
+
+
+Shape 55 (Text 56):
+SYSTEM ARCHITECTURE / BLOCK DIAGRAM
+
+Shape 56 (Shape 57):
+
+
+Shape 57 (Text 58):
+[Insert your System Architecture / Block Diagram / Flowchart image here]
+
+Shape 58 (Shape 59):
+
+
+Shape 59 (Shape 60):
+
+
+Shape 60 (Text 61):
+DATASET & TOOLS
+
+Shape 61 (Text 62):
+Dataset: Name, size, source (e.g. Kaggle / UCI / custom)
+
+Shape 62 (Shape 63):
+
+
+Shape 63 (Text 64):
+Algorithm / Model: e.g. CNN, Random Forest, Transformer
+
+Shape 64 (Shape 65):
+
+
+Shape 65 (Text 66):
+Frameworks: e.g. Python, TensorFlow, PyTorch, Scikit-learn
+
+Shape 66 (Shape 67):
+
+
+Shape 67 (Text 68):
+Hardware: CPU/GPU specs used for training
+
+Shape 68 (Shape 69):
+
+
+Shape 69 (Text 70):
+Evaluation Metric: Accuracy / F1-Score / RMSE / etc.
+
+Shape 70 (Shape 71):
+
+
+Shape 71 (Shape 72):
+
+
+Shape 72 (Text 73):
+KEY EQUATIONS / PSEUDOCODE
+
+Shape 73 (Shape 74):
+
+
+Shape 74 (Text 75):
+# Insert key equation, pseudocode, or algorithm block
+
+model = Sequential([
+    Dense(128, activation='relu'),
+    Dropout(0.3),
+    Dense(num_classes, activation='softmax')
+])
+
+model.compile(optimizer='adam',
+              loss='categorical_crossentropy',
+              metrics=['accuracy'])
+
+Shape 75 (Shape 76):
+
+
+Shape 76 (Shape 77):
+
+
+Shape 77 (Text 78):
+RESULTS & ANALYSIS
+
+Shape 78 (Shape 79):
+
+
+Shape 79 (Text 80):
+XX.X%
+
+Shape 80 (Text 81):
+Accuracy / Score
+
+Shape 81 (Text 82):
+Primary metric
+
+Shape 82 (Shape 83):
+
+
+Shape 83 (Text 84):
+X.XXX
+
+Shape 84 (Text 85):
+F1 / Precision
+
+Shape 85 (Text 86):
+Secondary metric
+
+Shape 86 (Shape 87):
+
+
+Shape 87 (Text 88):
+XX ms
+
+Shape 88 (Text 89):
+Inference Time
+
+Shape 89 (Text 90):
+Avg. per sample
+
+Shape 90 (Shape 91):
+
+
+Shape 91 (Text 92):
+[Insert Performance Chart / Confusion Matrix / ROC Curve here]
+
+Shape 92 (Shape 93):
+
+
+Shape 93 (Shape 94):
+
+
+Shape 94 (Text 95):
+COMPARISON WITH EXISTING WORK
+
+Shape 96 (Shape 96):
+
+
+Shape 97 (Shape 97):
+
+
+Shape 98 (Text 98):
+DISCUSSION
+
+Shape 99 (Text 99):
+▸  Interpret what the results mean in real-world context.
+
+▸  Did the outcomes match your initial hypothesis?
+
+▸  Highlight any surprising findings or anomalies.
+
+▸  Compare qualitatively with existing approaches.
+
+Shape 100 (Shape 100):
+
+
+Shape 101 (Shape 101):
+
+
+Shape 102 (Text 102):
+CONCLUSION & FUTURE WORK
+
+Shape 103 (Text 103):
+Conclusion
+
+Shape 104 (Text 104):
+▸  Core contribution of the project in one line.
+
+▸  Key quantitative result demonstrating success.
+
+▸  Practical value or deployment potential.
+
+Shape 105 (Shape 105):
+
+
+Shape 106 (Text 106):
+Future Work
+
+Shape 107 (Text 107):
+▸  Extend to real-time / larger dataset.
+
+▸  Explore transfer learning or advanced architectures.
+
+Shape 108 (Shape 108):
+
+
+Shape 109 (Shape 109):
+
+
+Shape 110 (Text 110):
+REFERENCES
+
+Shape 111 (Text 111):
+[1] Author(s), "Paper Title," Journal/Conf., Year. DOI: XXXX
+
+[2] Author(s), "Paper Title," Journal/Conf., Year. DOI: XXXX
+
+[3] Author(s), "Paper Title," Journal/Conf., Year. DOI: XXXX
+
+[4] Dataset / Tool reference or GitHub URL
+
+Shape 112 (Shape 112):
+
+
+Shape 113 (Text 113):
+QR
+Code
+
+Shape 114 (Shape 114):
+
+
+Shape 115 (Shape 115):
+
+
+Shape 116 (Text 116):
+Department of AI & Data Engineering  •  Malaviya National Institute of Technology Jaipur  •  Rajasthan – 302017  •  www.mnit.ac.in
+

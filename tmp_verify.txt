@@ -1,0 +1,14 @@
+﻿Total paragraphs in equations box: 46
+
+  [00] 'A.  Temporal Encoding  (LSTM + Bahdanau Attention)'
+  [01] '1.  LSTM hidden state update:'
+  [02] 'hΓé£  =  LSTM( xΓé£ ,  hΓé£ΓéïΓéü )'
+  [03] '2.  Temporal attention weights:'
+  [04] 'eΓé£  =  WΓéÉΓé£Γé£ΓéÖ ┬╖ hΓé£  +  b'
+  [05] '╬▒Γé£  =  exp(eΓé£)  /  ╬ú╧ä exp(e╧ä)'
+  [06] '3.  Context vector and node embedding:'
+  [07] 'cß╡ó  =  ╬úΓé£ ( ╬▒Γé£ ┬╖ hΓé£ )'
+  [08] 'zß╡ó  =  ReLU( LayerNorm( W ┬╖ cß╡ó  +  b ) )   Γêê  Γä¥Γü╢Γü┤'
+  [09] ' '
+  [10] 'B.  Spatial Encoding  (Graph Attention Network)'
+  [11] '4.  Multi-head edge attention score (per head k):'

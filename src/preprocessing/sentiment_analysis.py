@@ -40,6 +40,7 @@ RELEVANCE_WEIGHT = {"direct": 1.0, "sector": 0.55, "macro": 0.25}
 # ── Optimization Parms ───────────────────────────────────────────
 SENTIMENT_THRESHOLD = 0.25   # Drop headlines with abs(tone) below this
 SENTIMENT_POWER     = 1.5    # Amplify strong signals (score = s^power)
+SENTIMENT_BIAS      = 0.05   # GDELT is naturally positive-biased; subtract this
 
 
 def _infer_companies(text: str) -> list[str]:
@@ -191,6 +192,7 @@ def run_sentiment_analysis() -> Path:
         # ── Apply Power Scaling ──
         # Amplify high-conviction news vs minor mentions
         def _scale(s):
+            s = s - SENTIMENT_BIAS
             sign = 1.0 if s >= 0 else -1.0
             return sign * (abs(s) ** SENTIMENT_POWER)
             

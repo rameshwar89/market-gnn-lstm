@@ -48,13 +48,13 @@
     "corr_threshold": 0.15,
     "price_feature_count": 12,
     "files": {
-      "data\\processed\\stock_processed.csv": "b7f17b7a0203aa447dbf09c9021ecfff7ac6390cef3dbcdcd62ac2e19be0eedc",
+      "data\\processed\\stock_processed.csv": "a74f40bd57c35c3d001a9af9d87906274104ed699d15626008e98710faa583e0",
       "data\\processed\\stock_graph.gpickle": "cddde7e213de211265fa9231ef98b31a75b138279ca0c203e8442c3d849577b8",
-      "src\\models\\hybrid_model.py": "059e312437168640739e49801d537c4beb8f6fcda99610396bfcbf4fb3b79cda",
+      "src\\models\\hybrid_model.py": "ec51be41d9e02b0688085c0a80b7f8151b4554e40c0cb70100ea18b7c0a490ae",
       "src\\models\\lstm_model.py": "d306ec724f434b61246126b2b5aab1a2bd4bdb866c564d0d6e050f17e47f62a3",
       "src\\models\\gnn_model.py": "3c610b093854f701d0dd3efd7f9878764c33dec09f5060d914c455fbfbf7232a"
     }
   },
-  "validation_mse": 0.006934436038136482,
-  "trend_accuracy": 0.4940019665683382
+  "validation_mse": 0.000498651061207056,
+  "trend_accuracy": 0.5004916420845624
 }

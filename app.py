@@ -1,9 +1,3 @@
-"""
-app.py — Streamlit Dashboard for Market GNN-LSTM
-─────────────────────────────────────────────────
-Launch:  conda activate aiml_cuda && streamlit run app.py
-"""
-
 import json
 import pickle
 import sys
@@ -719,7 +713,6 @@ def page_predictions():
                 build_sequences,
                 build_latest_sequence,
                 build_graph_tensors,
-                clamp_daily_move,
                 _load_model_state,
                 FEATURES,
                 SEQ_LEN,
@@ -735,6 +728,7 @@ def page_predictions():
             if "has_news" not in df.columns and "news_count" in df.columns:
                 df["has_news"] = (pd.to_numeric(df["news_count"], errors="coerce").fillna(0) > 0).astype(int)
             df = df.sort_values("Date")
+            df_unscaled = df.copy()
 
             scale_feats = [f for f in FEATURES if f in df.columns]
             
@@ -764,9 +758,10 @@ def page_predictions():
             latest_seq = build_latest_sequence(df, SEQ_LEN)
             last_input = torch.from_numpy(latest_seq).to(device)
             with torch.no_grad():
-                pred_tensor = model(last_input, edge_index, edge_attr).squeeze(-1)
+                pred_rets = model(last_input, edge_index, edge_attr).squeeze(-1)
                 prev_close_tensor = last_input[:, :, -1, CLOSE_IDX]
-                pred = clamp_daily_move(pred_tensor, prev_close_tensor).cpu().numpy()[0]
+                # Convert return to absolute scaled price: P(t+1) = P(t) * (1 + R(t+1))
+                pred = (prev_close_tensor * (1.0 + pred_rets)).cpu().numpy()[0]
 
             # Get the last actual close prices
             last_date = df["Date"].max()
@@ -807,33 +802,57 @@ def page_predictions():
             n_show = min(50, len(X))
             X_recent = torch.from_numpy(X[-n_show:]).to(device)
             with torch.no_grad():
-                preds_recent_t = model(X_recent, edge_index, edge_attr).squeeze(-1)
+                preds_rets_recent = model(X_recent, edge_index, edge_attr).squeeze(-1)
                 prev_recent = X_recent[:, :, -1, CLOSE_IDX]
-                preds_recent = clamp_daily_move(preds_recent_t, prev_recent).cpu().numpy()
-            y_recent = y[-n_show:]
+                preds_recent = (prev_recent * (1.0 + preds_rets_recent)).cpu().numpy()
+            all_dates = sorted(df_unscaled["Date"].unique())
+            recent_dates = all_dates[-n_show:]
 
             for company_idx, company in enumerate(COMPANIES):
                 if company not in selected_companies:
                     continue
                 
-                actual_inr = [invert_price(company_idx, val) for val in y_recent[:, company_idx]]
                 pred_inr = [invert_price(company_idx, val) for val in preds_recent[:, company_idx]]
+                comp_df = df_unscaled[df_unscaled["company"] == company].set_index("Date").reindex(recent_dates)
 
-                fig = go.Figure()
+                fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.8, 0.2], vertical_spacing=0.05)
+                
+                fig.add_trace(go.Candlestick(
+                    x=comp_df.index,
+                    open=comp_df["Open"],
+                    high=comp_df["High"],
+                    low=comp_df["Low"],
+                    close=comp_df["Close"],
+                    name="Actual OHLC",
+                    increasing_line_color="#00c853",
+                    decreasing_line_color="#ff1744"
+                ), row=1, col=1)
+
                 fig.add_trace(go.Scatter(
-                    y=actual_inr, mode="lines",
-                    name="Actual", line=dict(color="#00d2ff", width=2),
-                ))
-                fig.add_trace(go.Scatter(
-                    y=pred_inr, mode="lines",
-                    name="Predicted", line=dict(color="#ff6f00", width=2, dash="dash"),
-                ))
+                    x=comp_df.index,
+                    y=pred_inr,
+                    mode="lines+markers",
+                    name="Predicted Close",
+                    line=dict(color="#00d2ff", width=2, dash="dash"),
+                    marker=dict(size=5, color="#00d2ff"),
+                ), row=1, col=1)
+
+                fig.add_trace(go.Bar(
+                    x=comp_df.index, 
+                    y=comp_df["Volume"], 
+                    name="Volume", 
+                    marker_color="rgba(150, 150, 150, 0.3)"
+                ), row=2, col=1)
+
                 fig.update_layout(
-                    title=f"{company} (INR)", template="plotly_dark", height=250,
+                    title=f"{company} Price & Volume", 
+                    template="plotly_dark", height=400,
                     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                     margin=dict(l=20, r=20, t=40, b=20),
-                    legend=dict(orientation="h", y=1.15),
+                    legend=dict(orientation="h", y=1.12),
+                    xaxis_rangeslider_visible=False
                 )
+                
                 st.plotly_chart(fig, use_container_width=True)
 
 
